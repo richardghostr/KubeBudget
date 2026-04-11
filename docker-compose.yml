@@ -1,1 +1,179 @@
-# docker-compose placeholder
+version: '3.9'
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  env_file: .env
+
+services:
+  # ─── Gateway ────────────────────────────────────────────────────────────────
+  gateway:
+    <<: *service-defaults
+    build: ./gateway
+    ports:
+      - '80:80'
+    depends_on:
+      - auth-service
+      - user-service
+      - transaction-service
+      - budget-service
+
+  # ─── Application services ───────────────────────────────────────────────────
+  auth-service:
+    <<: *service-defaults
+    build: ./services/auth-service
+    environment:
+      PORT: 3001
+      DATABASE_URL: ${AUTH_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+    depends_on:
+      auth-db:
+        condition: service_healthy
+
+  user-service:
+    <<: *service-defaults
+    build: ./services/user-service
+    environment:
+      PORT: 3002
+      DATABASE_URL: ${USER_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      user-db:
+        condition: service_healthy
+
+  transaction-service:
+    <<: *service-defaults
+    build: ./services/transaction-service
+    environment:
+      PORT: 3003
+      DATABASE_URL: ${TRANSACTION_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on:
+      tx-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  budget-service:
+    <<: *service-defaults
+    build: ./services/budget-service
+    environment:
+      PORT: 3004
+      DATABASE_URL: ${BUDGET_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on:
+      budget-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    <<: *service-defaults
+    build: ./services/notification-service
+    environment:
+      PORT: 3005
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # ─── Databases ──────────────────────────────────────────────────────────────
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  tx-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tx_db
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - tx_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  budget-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: budget_db
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - budget_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ─── Message broker ─────────────────────────────────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - '15672:15672' # management UI
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Monitoring ─────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - '9090:9090'
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - '3000:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana/dashboard.json:/etc/grafana/provisioning/dashboards/kubebudget.json:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  auth_data:
+  user_data:
+  tx_data:
+  budget_data:
+  rabbit_data:
+  grafana_data:

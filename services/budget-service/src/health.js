@@ -1,1 +1,1 @@
-// Budget health placeholder
+// User service health placeholder
