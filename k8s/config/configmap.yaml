@@ -1,1 +1,15 @@
-# configmap placeholder
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubebudget-config
+  namespace: kubebudget
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  JWT_EXPIRES_IN: "15m"
+  JWT_REFRESH_EXPIRES_IN: "7d"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672"
+  AUTH_DATABASE_URL: "postgresql://postgres:$(POSTGRES_PASSWORD)@auth-db:5432/auth_db"
+  USER_DATABASE_URL: "postgresql://postgres:$(POSTGRES_PASSWORD)@user-db:5432/user_db"
+  TRANSACTION_DATABASE_URL: "postgresql://postgres:$(POSTGRES_PASSWORD)@tx-db:5432/tx_db"
+  BUDGET_DATABASE_URL: "postgresql://postgres:$(POSTGRES_PASSWORD)@budget-db:5432/budget_db"

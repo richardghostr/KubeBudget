@@ -1,1 +1,73 @@
-# user deployment placeholder
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: kubebudget
+  labels: { app: user-service }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: user-service }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: user-service }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3002"
+    spec:
+      containers:
+        - name: user-service
+          image: kubebudget/user-service:latest
+          imagePullPolicy: Always
+          ports: [{ containerPort: 3002 }]
+          env:
+            - name: PORT
+              value: "3002"
+            - name: DATABASE_URL
+              valueFrom:
+                configMapKeyRef: { name: kubebudget-config, key: USER_DATABASE_URL }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: kubebudget-secrets, key: JWT_SECRET }
+          resources:
+            requests: { cpu: 50m,  memory: 64Mi  }
+            limits:   { cpu: 250m, memory: 128Mi }
+          livenessProbe:
+            httpGet: { path: /health/live, port: 3002 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 3002 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: kubebudget
+spec:
+  selector: { app: user-service }
+  ports: [{ port: 80, targetPort: 3002 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-service-hpa
+  namespace: kubebudget
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

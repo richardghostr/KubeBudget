@@ -1,1 +1,56 @@
-# postgres statefulset placeholder
+# One StatefulSet per service DB — copy and adjust name/POSTGRES_DB for each
+# Shown here: auth-db. Repeat for user-db, tx-db, budget-db.
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: auth-db
+  namespace: kubebudget
+spec:
+  serviceName: auth-db
+  replicas: 1
+  selector:
+    matchLabels: { app: auth-db }
+  template:
+    metadata:
+      labels: { app: auth-db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_DB
+              value: auth_db
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: kubebudget-secrets, key: POSTGRES_PASSWORD }
+          ports: [{ containerPort: 5432 }]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ['pg_isready', '-U', 'postgres']
+            initialDelaySeconds: 5
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-db
+  namespace: kubebudget
+spec:
+  selector: { app: auth-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+  clusterIP: None  # Headless for StatefulSet DNS

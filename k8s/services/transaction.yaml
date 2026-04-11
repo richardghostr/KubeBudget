@@ -1,1 +1,76 @@
-# transaction deployment placeholder
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transaction-service
+  namespace: kubebudget
+  labels: { app: transaction-service }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: transaction-service }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: transaction-service }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3003"
+    spec:
+      containers:
+        - name: transaction-service
+          image: kubebudget/transaction-service:latest
+          imagePullPolicy: Always
+          ports: [{ containerPort: 3003 }]
+          env:
+            - name: PORT
+              value: "3003"
+            - name: DATABASE_URL
+              valueFrom:
+                configMapKeyRef: { name: kubebudget-config, key: TRANSACTION_DATABASE_URL }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: kubebudget-secrets, key: JWT_SECRET }
+            - name: RABBITMQ_URL
+              valueFrom:
+                configMapKeyRef: { name: kubebudget-config, key: RABBITMQ_URL }
+          resources:
+            requests: { cpu: 50m,  memory: 64Mi  }
+            limits:   { cpu: 250m, memory: 128Mi }
+          livenessProbe:
+            httpGet: { path: /health/live, port: 3003 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 3003 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: transaction-service
+  namespace: kubebudget
+spec:
+  selector: { app: transaction-service }
+  ports: [{ port: 80, targetPort: 3003 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: transaction-service-hpa
+  namespace: kubebudget
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: transaction-service
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

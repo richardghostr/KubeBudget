@@ -34,4 +34,6 @@ async function consume(routingKey, handler) {
   logger.info({ message: 'Notification consumer ready', routingKey });
 }
 
-module.exports = { connect, consume };
+function getChannel() { return channel; }
+
+module.exports = { connect, consume, getChannel };
