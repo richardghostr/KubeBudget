@@ -1,0 +1,1 @@
+# Notification service Dockerfile placeholder
