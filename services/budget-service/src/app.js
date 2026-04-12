@@ -3,7 +3,7 @@ const { metricsMiddleware, register } = require('./config/metrics');
 const { connect: connectRabbit, consume } = require('./config/rabbitmq');
 const { connect: connectDb, disconnect: disconnectDb, ping } = require('./config/db');
 const { handleTransactionCreated } = require('./services/budget.service');
-const healthRouter = require('../../shared/health');
+const healthRouter = require('../../../shared/health');
 const budgetRoutes = require('./routes/budget.routes');
 const logger = require('./config/logger');
 

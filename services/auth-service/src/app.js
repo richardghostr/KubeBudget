@@ -1,7 +1,7 @@
 const express = require('express');
 const { metricsMiddleware, register } = require('./config/metrics');
 const { errorHandler } = require('./middleware/error');
-const healthRouter = require('../../shared/health');
+const healthRouter = require('../../../shared/health');
 const authRoutes = require('./routes/auth.routes');
 const db = require('./config/db');
 

@@ -2,7 +2,7 @@ const express = require('express');
 const { connect, consume } = require('./config/rabbitmq');
 const { onBudgetExceeded } = require('./consumers/budget.consumer');
 const { register } = require('./config/metrics');
-const healthRouter = require('../../shared/health');
+const healthRouter = require('../../../shared/health');
 const logger = require('./config/logger');
 
 const app = express();

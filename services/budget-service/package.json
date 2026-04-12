@@ -1,4 +1,17 @@
 {
   "name": "budget-service",
-  "version": "0.0.1"
+  "version": "0.0.1",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node services/budget-service/src/app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.3",
+    "pg": "^8.11.3",
+    "prom-client": "^15.1.0",
+    "winston": "^3.11.0",
+    "amqplib": "^0.10.3",
+    "zod": "^3.22.4",
+    "jsonwebtoken": "^9.0.0"
+  }
 }

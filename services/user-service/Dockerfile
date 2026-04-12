@@ -1,11 +1,20 @@
 FROM node:20-alpine
 WORKDIR /app
+
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-COPY package*.json ./
+
+# Copy service package.json to image root and install at /app so shared/ can use node_modules
+COPY services/user-service/package*.json ./package.json
 RUN npm install --omit=dev && npm cache clean --force
-COPY src ./src
+
+# Copy the whole service directory and shared code preserving repo layout
+COPY services/user-service ./services/user-service
+COPY shared ./shared
+
 USER appuser
 EXPOSE 3000
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost:3000/health/live || exit 1
-CMD ["node", "src/app.js"]
+
+CMD ["node", "services/user-service/src/app.js"]

@@ -2,7 +2,7 @@ const express = require('express');
 const { metricsMiddleware, register, observeDbPool } = require('./config/metrics');
 const { connect: connectRabbit } = require('./config/rabbitmq');
 const { connect: connectDb, disconnect: disconnectDb, ping, pool } = require('./config/db');
-const healthRouter = require('../../shared/health');
+const healthRouter = require('../../../shared/health');
 const txRoutes = require('./routes/transaction.routes');
 const logger = require('./config/logger');
 
