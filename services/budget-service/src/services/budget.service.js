@@ -1,5 +1,5 @@
- const db = require('../config/db');
-const { publish, budgetsExceeded } = require('../config/rabbitmq');
+const db = require('../config/db');
+const { publish } = require('../config/rabbitmq');
 const { budgetsExceeded: budgetMetric } = require('../config/metrics');
 
 // ─── CRUD ────────────────────────────────────────────────────────────────────

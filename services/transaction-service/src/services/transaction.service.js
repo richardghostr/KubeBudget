@@ -1,4 +1,4 @@
- const db = require('../config/db');
+const db = require('../config/db');
 const { publish } = require('../config/rabbitmq');
 
 async function listByAccount(accountId, userId) {

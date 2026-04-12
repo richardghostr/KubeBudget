@@ -21,15 +21,16 @@ class ValidationError extends AppError { constructor(m) { super(m, 422, 'VALIDAT
 
 // ─── JWT middleware ──────────────────────────────────────────────────────────
 
-const requireAuth = (req, _res, next) => {
+const requireAuth = (req, res, next) => {
   const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) throw new UnauthorizedError('Missing token');
-
+  if (!header?.startsWith('Bearer ')) {
+    return next(new UnauthorizedError('Missing token'));
+  }
   try {
     req.user = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
     next();
   } catch {
-    throw new UnauthorizedError('Invalid or expired token');
+    next(new UnauthorizedError('Invalid or expired token'));
   }
 };
 
